@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>MaxyPDF</title><style>html{-webkit-text-size-adjust:100%;color-scheme:light}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}button,label,a{-webkit-tap-highlight-color:transparent}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1d4ed8"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="description" content="MaxyPDF: sign, edit, merge, split, compress and convert PDF, Word, Excel and PowerPoint files. Everything runs on your device."></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>MaxyPDF</title><style>html{-webkit-text-size-adjust:100%;color-scheme:light}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}button,label,a{-webkit-tap-highlight-color:transparent}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1d4ed8"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><style>.upd-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:90;display:flex;gap:14px;align-items:center;background:#15181e;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;font:15px/1.4 "IBM Plex Sans",system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.3);max-width:calc(100vw - 24px)}.upd-bar button{font:600 14px "IBM Plex Sans",system-ui,sans-serif;background:#7aa2ff;color:#0b1020;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}</style><meta name="description" content="MaxyPDF: sign, edit, merge, split, compress and convert PDF, Word, Excel and PowerPoint files. Everything runs on your device."></head><body>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* Layout: a print-shop bench. Tool rail on top, one working sheet below, output tray (review list) at the bottom of the sheet. */
@@ -3100,4 +3100,24 @@ if (!NATIVE && !window.claude) {
 getSamples().catch(() => {});
 })();
 </script>
-<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script></body></html>
+<script>
+(function(){
+  if(!('serviceWorker' in navigator)||!(location.protocol==='https:'||location.hostname==='localhost'))return;
+  var hadController=!!navigator.serviceWorker.controller, shown=false;
+  function offerReload(){
+    if(shown)return; shown=true;
+    var b=document.createElement('div'); b.className='upd-bar'; b.setAttribute('role','status');
+    b.innerHTML='<span>A new version of MaxyPDF is ready.</span><button type="button">Reload now</button>';
+    b.querySelector('button').onclick=function(){location.reload();};
+    document.body.appendChild(b);
+  }
+  addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(reg){
+      function check(){reg.update().catch(function(){});}
+      document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')check();});
+      addEventListener('focus',check); setInterval(check,30*60*1000);
+    }).catch(function(){});
+  });
+  navigator.serviceWorker.addEventListener('controllerchange',function(){ if(hadController) offerReload(); hadController=true; });
+})();
+</script></body></html>
