@@ -8,6 +8,9 @@
   --proof:#c2410c; --ok:#15803d; --ok-soft:#e5f4ea; --warn-soft:#fdeee4;
   --g1:#1d4ed8; --g2:#c2410c; --g3:#15803d; --g4:#7c3aed; --g5:#0e7490;
   --scrim:rgba(15,18,22,.55);
+  --pl0:#fbd5da; --pl1:#fde9b6; --pl2:#c9efe7; --pl3:#ecd5f6; --pl4:#d6e4ff; --pl5:#dcefc9;
+  --pi0:#8c1d2c; --pi1:#7a5200; --pi2:#0d5b4e; --pi3:#5f2a7a; --pi4:#1e3f8a; --pi5:#2f5a12;
+  --board:#e8edf7;
   --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
   --f-body:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -17,17 +20,21 @@
   --bg:#0f1216; --sheet:#181c22; --ink:#e8ebf0; --muted:#9aa3ae; --line:#2c323b; --soft:#1f242b;
   --accent:#7aa2ff; --accent-ink:#0b1020; --accent-soft:#1f2a44;
   --proof:#fb923c; --ok:#4ade80; --ok-soft:#16281d; --warn-soft:#2e1f15;
-  --g1:#7aa2ff; --g2:#fb923c; --g3:#4ade80; --g4:#b794f6; --g5:#22d3ee; --scrim:rgba(0,0,0,.7); color-scheme:dark}}
+  --g1:#7aa2ff; --g2:#fb923c; --g3:#4ade80; --g4:#b794f6; --g5:#22d3ee; --scrim:rgba(0,0,0,.7);
+  --pl0:#4a2329; --pl1:#4a3a14; --pl2:#163f38; --pl3:#3b2547; --pl4:#1f2f52; --pl5:#25391a;
+  --pi0:#ffc2cb; --pi1:#ffdc8a; --pi2:#9ee8d8; --pi3:#e6c2f7; --pi4:#bcd2ff; --pi5:#c6eba8; --board:#141a24; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0f1216; --sheet:#181c22; --ink:#e8ebf0; --muted:#9aa3ae; --line:#2c323b; --soft:#1f242b;
   --accent:#7aa2ff; --accent-ink:#0b1020; --accent-soft:#1f2a44;
   --proof:#fb923c; --ok:#4ade80; --ok-soft:#16281d; --warn-soft:#2e1f15;
-  --g1:#7aa2ff; --g2:#fb923c; --g3:#4ade80; --g4:#b794f6; --g5:#22d3ee; --scrim:rgba(0,0,0,.7); color-scheme:dark}
+  --g1:#7aa2ff; --g2:#fb923c; --g3:#4ade80; --g4:#b794f6; --g5:#22d3ee; --scrim:rgba(0,0,0,.7);
+  --pl0:#4a2329; --pl1:#4a3a14; --pl2:#163f38; --pl3:#3b2547; --pl4:#1f2f52; --pl5:#25391a;
+  --pi0:#ffc2cb; --pi1:#ffdc8a; --pi2:#9ee8d8; --pi3:#e6c2f7; --pi4:#bcd2ff; --pi5:#c6eba8; --board:#141a24; color-scheme:dark}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);padding-inline:16px;padding-block:20px 48px}
-.wrap{max-width:1000px;margin:0 auto;display:grid;gap:18px}
+.wrap{max-width:1320px;margin:0 auto;display:grid;gap:18px}
 header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px}
 h1{font:800 clamp(28px,5vw,40px)/1 var(--f-display);letter-spacing:-.02em;margin:0;text-wrap:balance}
 h1 span{color:var(--accent)}
@@ -222,6 +229,98 @@ dialog.pv::backdrop{background:var(--scrim)}
 .sp-grid.extract .sp-cut{visibility:hidden;width:14px}
 @media (max-width:520px){.sp-page{width:96px}.sp-cut{width:26px}}
 
+
+/* ---- merge board ---- */
+.mbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.mbar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mseg,.mgroup{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--sheet)}
+.mseg button,.mgroup button{border:0;border-radius:0}
+.mseg button+button,.mgroup button+button{border-left:1px solid var(--line)}
+.mseg button{display:flex;align-items:center;gap:7px;font:500 15px var(--f-body);background:var(--sheet);color:var(--muted);padding:9px 13px;cursor:pointer}
+.mseg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.mbtn{display:flex;align-items:center;gap:7px;font:500 15px var(--f-body);background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 13px;cursor:pointer}
+.mbtn.ic{padding:9px 11px}
+.mbtn:hover:not(:disabled),.mseg button:hover{color:var(--accent)}
+.mbtn:disabled{opacity:.38;cursor:default}
+.mgrow{flex:1}
+.mfinish{font-size:16px;padding:11px 26px;border-radius:10px;display:flex;gap:10px;align-items:center}
+@media (max-width:760px){.mgrow{display:none}.mbar{position:static;box-shadow:none}.mseg button{padding:8px 10px}
+  .mfinish{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30;justify-content:center;box-shadow:0 8px 24px rgba(29,78,216,.35)}
+  .tool[data-tool="merge"]{padding-bottom:76px}}
+.msel{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:0 4px}
+.msel .cb{font-size:15px}
+.mhint{font-size:13px;color:var(--muted);margin-left:auto}
+@media (max-width:760px){.mhint{margin-left:0;flex-basis:100%}}
+.mboard{display:flex;flex-wrap:wrap;align-items:flex-start;gap:20px 0;background:var(--board);border-radius:12px;padding:22px 10px;min-height:260px;transition:outline-color .15s;outline:2px dashed transparent;outline-offset:-6px}
+.mboard.over{outline-color:var(--accent)}
+.mboard.v-pages,.mboard.list{gap:18px}
+.mcard{position:relative;width:200px;display:grid;gap:8px;justify-items:center;cursor:grab;border-radius:10px;padding:8px 6px 6px;touch-action:manipulation;user-select:none;-webkit-user-select:none;outline:none}
+.mboard.v-pages .mcard{width:160px}
+
+.mcard:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.mcard.sel{background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent)}
+.mthumb{position:relative;width:100%;aspect-ratio:3/4;display:grid;place-items:center;background:var(--sheet);border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.12),0 6px 18px rgba(15,23,42,.10);overflow:hidden}
+.mthumb img{max-width:94%;max-height:94%;object-fit:contain;transition:transform .2s;pointer-events:none}
+.mthumb img.r90,.mthumb img.r270{max-width:94%;max-height:70%}
+.mthumb img.r90{transform:rotate(90deg)}.mthumb img.r180{transform:rotate(180deg)}.mthumb img.r270{transform:rotate(270deg)}
+.mthumb.loading{background:linear-gradient(100deg,var(--sheet) 30%,var(--soft) 50%,var(--sheet) 70%);background-size:300% 100%;animation:mshimmer 1.4s infinite linear}
+@keyframes mshimmer{to{background-position:-150% 0}}
+.mwait{position:absolute;font:500 12px var(--f-mono);color:var(--muted)}
+.mchk{position:absolute;left:0;top:0;z-index:2;width:30px;height:30px;display:grid;place-items:center;background:var(--sheet);border:1px solid var(--line);border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.12);opacity:0;transition:opacity .12s;cursor:pointer}
+.mchk input{width:17px;height:17px;margin:0;accent-color:var(--accent);cursor:pointer}
+.mcard:hover .mchk,.mcard.sel .mchk,.mcard:focus-within .mchk,.mboard:has(.mcard.sel) .mchk{opacity:1}
+@media (hover:none){.mchk{opacity:1}}
+.mbadge{position:absolute;right:12px;top:14px;z-index:1;font:600 11px var(--f-mono);background:rgba(17,24,39,.72);color:#fff;border-radius:999px;padding:2px 8px;pointer-events:none}
+.mact{position:absolute;right:10px;top:44px;z-index:2;display:grid;gap:5px;opacity:0;transition:opacity .12s}
+.mact .ib{width:30px;height:30px;font-size:14px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.mcard:hover .mact,.mcard:focus-within .mact{opacity:1}
+@media (hover:none){.mact{opacity:1;grid-auto-flow:column;top:auto;bottom:62px;right:8px}}
+.mname{display:grid;gap:3px;justify-items:center;max-width:100%;min-width:0}
+.pill{display:inline-flex;gap:6px;align-items:center;max-width:100%;background:var(--pc);color:var(--pi);font-size:14px;font-weight:500;border-radius:7px;padding:3px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill b{font:700 10px var(--f-mono);letter-spacing:.04em;opacity:.75;flex:none}
+.mmeta{font:12px var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.mboard.v-pages .pill{font-size:12px;padding:2px 8px}
+.mins{align-self:center;margin-top:-30px;width:46px;height:46px;flex:none;display:grid;place-items:center;background:none;border:0;cursor:pointer;padding:0}
+.mins span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font:500 22px/1 var(--f-body);opacity:.55;transition:opacity .12s,transform .12s}
+.mins:hover span,.mins:focus-visible span{opacity:1;transform:scale(1.1)}
+
+.madd{width:200px;aspect-ratio:3/4;align-self:flex-start;margin:8px 6px;display:grid;place-content:center;justify-items:center;gap:6px;border:2px dashed color-mix(in srgb,var(--accent) 45%,transparent);border-radius:10px;background:transparent;color:var(--accent);cursor:pointer;font:inherit;padding:10px;text-align:center}
+.madd span{width:42px;height:42px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font:400 28px/1 var(--f-body)}
+.madd b{font-weight:600}.madd small{color:var(--muted);font-size:12px}
+.madd:hover{background:var(--accent-soft)}
+.mboard.v-pages .madd{width:160px}
+
+.mcard.dragging{opacity:.3}
+.mcard.drop-before{box-shadow:-5px 0 0 -1px var(--accent)}
+.mcard.drop-after{box-shadow:5px 0 0 -1px var(--accent)}
+.mghost{position:fixed;left:0;top:0;z-index:80;pointer-events:none;opacity:.92;background:var(--sheet);box-shadow:0 14px 40px rgba(0,0,0,.28)!important;border-radius:10px}
+/* list layout */
+.mboard.list{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:12px}
+.mboard.list .mcard{width:auto;grid-template-columns:auto 56px minmax(0,1fr) auto;justify-items:start;align-items:center;gap:12px;padding:8px 10px;background:var(--sheet);border:1px solid var(--line)}
+.mboard.list .mcard.sel{background:var(--accent-soft)}
+.mboard.list .mchk{position:static;opacity:1;box-shadow:none;width:26px;height:26px}
+.mboard.list .mthumb{width:56px;grid-column:2;grid-row:1}
+.mboard.list .mname{grid-column:3;grid-row:1;justify-items:start}
+.mboard.list .mact{position:static;opacity:1;grid-auto-flow:column;grid-column:4;grid-row:1}
+.mboard.list .mbadge{display:none}
+.mboard.list .madd{width:auto;aspect-ratio:auto;margin:0;grid-auto-flow:column;padding:14px}
+.mboard.list .madd span{width:30px;height:30px;font-size:20px}
+.mboard.list .mcard.drop-before{box-shadow:0 -4px 0 -1px var(--accent)}
+.mboard.list .mcard.drop-after{box-shadow:0 4px 0 -1px var(--accent)}
+@media (prefers-reduced-motion:reduce){.mthumb.loading{animation:none}}
+/* phones: two clean columns (three for single pages); the Add tile adds files */
+@media (max-width:520px){
+  .mboard.grid{padding:12px 8px;gap:14px 10px}
+  .mboard.grid .mcard{width:calc((100% - 10px) / 2);padding:6px 4px 4px}
+  .mboard.grid.v-pages .mcard{width:calc((100% - 20px) / 3)}
+  .mboard.grid .madd{width:calc((100% - 10px) / 2);margin:6px 0}
+  .mboard.grid.v-pages .madd{width:calc((100% - 20px) / 3)}
+  .mins{display:none}
+  .pill{font-size:12.5px;padding:3px 8px}
+  .mboard.v-pages .pill{font-size:11px;padding:2px 6px}
+  .mboard.v-pages .mmeta{font-size:10.5px}
+}
+
 /* ---- delete pages ---- */
 .dp-sum{font-size:14px}
 .dp-sum b{color:var(--proof)}
@@ -380,10 +479,36 @@ path.sel{filter:drop-shadow(0 0 2px #1d4ed8)}
 
     <!-- MERGE -->
     <section class="tool" data-tool="merge" hidden>
-      <div><h2>Merge files into one PDF</h2><p class="lede">Combine PDFs, images, Word, Excel and PowerPoint files into one PDF. Reorder with the arrows; the top file comes first.</p></div>
+      <div><h2>Merge</h2><p class="lede">Combine PDFs, images, Word, Excel and PowerPoint files into one PDF. Drag to reorder, or switch to Pages to arrange single pages.</p></div>
       <div data-drop="merge" data-multi="1" data-accept="application/pdf,.pdf,image/*,.docx,.xlsx,.xlsm,.xls,.ods,.csv,.pptx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.presentationml.presentation" data-label="Choose files"></div>
-      <div class="fmt-row" aria-label="Supported formats"><span>Works with</span><b style="--fc:var(--proof)">PDF</b><b style="--fc:var(--g1)">DOCX</b><b style="--fc:var(--g3)">XLSX · XLS</b><b style="--fc:var(--g2)">PPTX</b><b style="--fc:var(--g4)">JPG · PNG · WebP</b></div>
-      <ul class="files" id="merge-list"></ul>
+      <div class="fmt-row" id="m-fmt" aria-label="Supported formats"><span>Works with</span><b style="--fc:var(--proof)">PDF</b><b style="--fc:var(--g1)">DOCX</b><b style="--fc:var(--g3)">XLSX · XLS</b><b style="--fc:var(--g2)">PPTX</b><b style="--fc:var(--g4)">JPG · PNG · WebP</b></div>
+      <input type="file" id="m-addfile" multiple hidden accept="application/pdf,.pdf,image/*,.docx,.xlsx,.xlsm,.xls,.ods,.csv,.pptx">
+
+      <div class="mbar" id="m-tool" hidden>
+        <div class="mseg" role="group" aria-label="View">
+          <button id="m-vfiles" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4"/></svg>Files</button>
+          <button id="m-vpages" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg>Pages</button>
+        </div>
+        <button class="mbtn" id="m-add"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8 M8 12h8"/></svg>Add</button>
+        <div class="mgroup" role="group" aria-label="Edit">
+          <button class="mbtn ic" id="m-rotl" title="Rotate left" aria-label="Rotate left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v5h5"/><path d="M5.2 13A7 7 0 1 0 7 7.2L4 9"/></svg></button>
+          <button class="mbtn ic" id="m-rotr" title="Rotate right" aria-label="Rotate right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v5h-5"/><path d="M18.8 13A7 7 0 1 1 17 7.2L20 9"/></svg></button>
+          <button class="mbtn ic" id="m-del" title="Delete selected" aria-label="Delete selected"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6"/></svg></button>
+        </div>
+        <span class="mgrow"></span>
+        <button class="mbtn" id="m-sort" title="Sort by name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16 M3 16l4 4 4-4"/><path d="M14 4h6l-6 7h6 M14 14h6 M14 18h4"/></svg><span id="m-sortl">A–Z</span></button>
+        <div class="mseg" role="group" aria-label="Layout">
+          <button id="m-lgrid" aria-pressed="true" aria-label="Grid view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg></button>
+          <button id="m-llist" aria-pressed="false" aria-label="List view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12 M8 12h12 M8 18h12 M4 6h.01 M4 12h.01 M4 18h.01"/></svg></button>
+        </div>
+        <button class="btn mfinish" id="merge-go">Finish <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="msel" id="m-selrow" hidden>
+        <label class="cb"><input type="checkbox" id="m-selall"> Select all</label>
+        <span class="status" id="m-selinfo"></span>
+        <span class="mhint" id="m-hint">Drag thumbnails to reorder · ＋ inserts files at that spot</span>
+      </div>
+      <div class="mboard" id="m-board" aria-live="polite"></div>
       <div class="opts" id="merge-imgopts" hidden>
         <div class="field"><span>Image pages</span>
           <select id="merge-imgsize">
@@ -395,7 +520,7 @@ path.sel{filter:drop-shadow(0 0 2px #1d4ed8)}
         <div class="field"><span>Margin around images</span>
           <select id="merge-imgm"><option value="0" selected>None</option><option value="14">Thin · 5 mm</option><option value="28">Small · 10 mm</option></select></div>
       </div>
-      <div class="go"><button class="btn" id="merge-go">Merge PDFs</button><span class="status" id="merge-st"></span></div>
+      <div class="go"><span class="status" id="merge-st"></span></div>
       <div id="merge-out"></div>
     </section>
 
@@ -681,8 +806,8 @@ path.sel{filter:drop-shadow(0 0 2px #1d4ed8)}
     </section>
 
     <div class="note">
-      <div><b>Private by design.</b> Files are processed in this browser tab and never uploaded.</div>
-      <div>Excel and PowerPoint conversion needs a server and is not part of this browser version.</div>
+      <div><b>Private by design.</b> Files are processed on this device and never uploaded.</div>
+      <div>Works with PDF, Word (.docx), Excel (.xlsx, .xls), PowerPoint (.pptx) and images. Old .doc and .ppt files need to be saved again as .docx or .pptx first.</div>
     </div>
   </main>
 </div>
@@ -870,7 +995,7 @@ const asFile = it => new File([it.data], it.getName(), { type: MIME[it.ext] || '
 async function continueWith(tool, files) {
   show(tool);
   if (tool === 'img2pdf') { IP.items.forEach(x => URL.revokeObjectURL(x.url)); IP.items = []; }
-  if (tool === 'merge') { merge.items = merge.items.filter(x => !x.sample); renderMerge(); }
+  if (tool === 'merge') { merge.items = merge.items.filter(x => !x.sample); merge.pages = null; renderMerge(); }
   $('#sheet').scrollIntoView({ block: 'start', behavior: RM ? 'auto' : 'smooth' });
   await handlers[tool](files, false);
 }
@@ -1031,65 +1156,275 @@ function single(listId, key) {
   return st;
 }
 
-/* ---------- MERGE (PDFs and images) ---------- */
-const merge = { items: [] };
-const isImg = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|heic)$/i.test(f.name);
-handlers.merge = async (files, sample) => {
+/* ---------- MERGE (board with thumbnails, like a desktop PDF app) ---------- */
+const merge = { items: [], view: 'files', layout: 'grid', sel: new Set(), pages: null, sortDir: 1, uid: 0, insertAt: null, justDragged: false };
+const isImg = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name);
+const mById = id => merge.items.find(x => x.id === id);
+const mCount = it => it.kind === 'img' ? 1 : (+it.pages || 0);
+const KIND_TAG = it => it.kind === 'office' ? OFFICE_TAG[it.okind][0] : it.kind === 'img' ? 'IMG' : 'PDF';
+
+handlers.merge = async (files, sample, at) => {
+  let pos = at != null ? at : merge.insertAt != null ? merge.insertAt : merge.items.length;
+  merge.insertAt = null;
+  const added = [];
   for (const f of files) {
+    const it = { id: 'm' + (++merge.uid), f, sample, rot: 0, color: merge.uid % 6 };
     if (isPdf(f)) {
-      let pages = '?', size = null;
-      try { const d = await loadLib(await readBuf(f)); pages = d.getPageCount(); const pg = d.getPage(0); const { width, height } = pg.getSize(); size = [width, height]; } catch { pages = 'unreadable'; }
-      merge.items.push({ f, kind: 'pdf', pages, size, sample });
-    } else if (isOffice(f)) {
-      const item = { f, kind: 'office', okind: officeKind(f), pages: '…', sample, busy: true };
-      merge.items.push(item); renderMerge();
-      try {
-        const r = await officeToPdf(f, { onProg: (i, n) => status('merge-st', `Converting ${f.name} (${i} of ${n})…`) });
-        item.pdf = r.bytes; item.pages = r.pageCount; item.note = r.note;
-        try { const d = await loadLib(r.bytes); const { width, height } = d.getPage(0).getSize(); item.size = [width, height]; } catch {}
-        status('merge-st', '');
-      } catch (err) { merge.items.splice(merge.items.indexOf(item), 1); status('merge-st', `${f.name}: ${err.message || err}`, 1); }
-      item.busy = false;
-    } else if (OFFICE.legacy.test(f.name)) {
-      status('merge-st', legacyMsg(f), 1);
-    } else if (isImg(f)) {
+      it.kind = 'pdf';
+      try { it.bytes = new Uint8Array(await readBuf(f)); const d = await loadLib(it.bytes); it.pages = d.getPageCount(); const { width, height } = d.getPage(0).getSize(); it.size = [width, height]; }
+      catch { status('merge-st', `${f.name} can’t be read. It may be damaged or password-protected.`, 1); continue; }
+    } else if (isOffice(f)) { it.kind = 'office'; it.okind = officeKind(f); it.pages = 0; it.busy = true; }
+    else if (OFFICE.legacy.test(f.name)) { status('merge-st', legacyMsg(f), 1); continue; }
+    else if (isImg(f)) {
       const url = URL.createObjectURL(f);
-      try { const img = await loadImage(url); merge.items.push({ f, kind: 'img', pages: 1, url, img, sample }); }
-      catch { URL.revokeObjectURL(url); status('merge-st', `${f.name} can’t be read. Use JPG, PNG or WebP.`, 1); }
-    }
+      try { it.img = await loadImage(url); it.url = url; it.kind = 'img'; it.pages = 1; }
+      catch { URL.revokeObjectURL(url); status('merge-st', `${f.name} can’t be read. Use JPG, PNG or WebP.`, 1); continue; }
+    } else { status('merge-st', `${f.name}: this file type isn’t supported`, 1); continue; }
+    merge.items.splice(Math.min(pos++, merge.items.length), 0, it); added.push(it);
   }
+  if (added.length) { merge.pages = null; if (merge.view === 'pages' && added.some(x => x.busy)) merge.view = 'files'; }
   renderMerge();
+  for (const it of added.filter(x => x.kind === 'office')) {
+    try {
+      const r = await officeToPdf(it.f, { onProg: (i, n) => status('merge-st', `Converting ${it.f.name} (${i} of ${n})…`) });
+      it.bytes = r.bytes; it.pages = r.pageCount; it.note = r.note;
+      try { const d = await loadLib(r.bytes); const { width, height } = d.getPage(0).getSize(); it.size = [width, height]; } catch {}
+      status('merge-st', '');
+    } catch (err) { merge.items = merge.items.filter(x => x !== it); status('merge-st', `${it.f.name}: ${err.message || err}`, 1); }
+    it.busy = false; merge.pages = null; renderMerge();
+  }
 };
+
+/* thumbnails are drawn once and kept */
+async function mJs(it) { return it.js || (it.js = await loadJs(it.bytes)); }
+async function mThumb(it, i) {
+  it.thumbs = it.thumbs || {};
+  if (it.thumbs[i]) return it.thumbs[i];
+  if (it.kind === 'img') return (it.thumbs[i] = it.url);
+  if (!it.bytes) return null;
+  const c = await renderPage(await mJs(it), i + 1, { maxW: 240, maxH: 300 });
+  return (it.thumbs[i] = c.toDataURL('image/jpeg', .82));
+}
+let mThumbRun = 0;
+async function mFillThumbs() {
+  const run = ++mThumbRun;
+  for (const img of $$('#m-board img[data-tk]:not([src])')) {
+    if (run !== mThumbRun) return;
+    const [id, i] = img.dataset.tk.split(':'), it = mById(id); if (!it || it.busy) continue;
+    try { const src = await mThumb(it, +i); if (src && img.isConnected) { img.src = src; img.closest('.mthumb').classList.remove('loading'); } } catch {}
+  }
+}
+
+function mPageList() {
+  const out = [];
+  for (const it of merge.items) for (let i = 0; i < mCount(it); i++) out.push({ key: it.id + ':' + i, id: it.id, i, rot: it.rot });
+  return out;
+}
+function mCards() {
+  return merge.view === 'files'
+    ? merge.items.map(it => ({ key: it.id, it, i: 0, rot: it.rot }))
+    : merge.pages.map(p => ({ key: p.key, it: mById(p.id), i: p.i, rot: p.rot, p })).filter(c => c.it);
+}
 function renderMerge() {
-  const ul = $('#merge-list'); ul.innerHTML = '';
-  merge.items.forEach((it, i) => {
-    const li = document.createElement('li');
-    const icon = it.kind === 'img' ? `<img class="thumbimg" src="${it.url}" alt="">` : it.kind === 'office' ? `<span class="ico off" style="--oc:${OFFICE_TAG[it.okind][1]}">${OFFICE_TAG[it.okind][0]}</span>` : '<span class="ico">PDF</span>';
-    const kindName = { word: 'Word', sheet: 'Excel', slides: 'PowerPoint' }[it.okind];
-    const sub = it.kind === 'img' ? `${fmt(it.f.size)} · image · ${it.img.naturalWidth}×${it.img.naturalHeight}` : it.kind === 'office' ? (it.busy ? `${kindName} · converting…` : `${fmt(it.f.size)} · ${kindName} → ${it.pages} page${it.pages > 1 ? 's' : ''}${it.note ? ' · ' + it.note : ''}`) : `${fmt(it.f.size)} · ${it.pages} pages`;
-    li.innerHTML = `${icon}<div class="meta"><div class="name">${esc(it.f.name)}${it.sample ? '<span class="sample">sample</span>' : ''}</div><div class="sub">${sub}</div></div>
-      <div class="acts"><button class="ib" aria-label="Preview">⤢</button><button class="ib" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button class="ib" aria-label="Move down" ${i < merge.items.length - 1 ? '' : 'disabled'}>↓</button><button class="ib" aria-label="Remove">×</button></div>`;
-    const [pv, up, dn, rm] = $$('.ib', li);
-    pv.onclick = async () => it.kind === 'img'
-      ? openPreview({ title: it.f.name, sub: fmt(it.f.size), data: it.f, ext: 'jpg' })
-      : it.kind === 'office' ? (it.pdf ? openPreview({ title: it.f.name, sub: 'converted to PDF', data: it.pdf, ext: 'pdf' }) : null)
-      : openPreview({ title: it.f.name, sub: fmt(it.f.size), data: await readBuf(it.f), ext: 'pdf' });
-    up.onclick = () => { [merge.items[i - 1], merge.items[i]] = [merge.items[i], merge.items[i - 1]]; renderMerge(); };
-    dn.onclick = () => { [merge.items[i + 1], merge.items[i]] = [merge.items[i], merge.items[i + 1]]; renderMerge(); };
-    rm.onclick = () => { if (it.url) URL.revokeObjectURL(it.url); merge.items.splice(i, 1); renderMerge(); };
-    ul.append(li);
+  const has = merge.items.length > 0;
+  $('#m-tool').hidden = !has; $('#m-selrow').hidden = !has; $('#m-fmt').hidden = has;
+  $('#drop-merge').parentElement.hidden = has;
+  if (merge.view === 'pages' && !merge.pages) merge.pages = mPageList();
+  $('#m-vfiles').setAttribute('aria-pressed', merge.view === 'files'); $('#m-vpages').setAttribute('aria-pressed', merge.view === 'pages');
+  $('#m-lgrid').setAttribute('aria-pressed', merge.layout === 'grid'); $('#m-llist').setAttribute('aria-pressed', merge.layout === 'list');
+  $('#m-sort').disabled = merge.view !== 'files';
+  const board = $('#m-board'); board.className = `mboard ${merge.layout} v-${merge.view}`; board.innerHTML = '';
+  const cards = mCards(), valid = new Set(cards.map(c => c.key));
+  merge.sel.forEach(k => { if (!valid.has(k)) merge.sel.delete(k); });
+  const ins = idx => { const b = document.createElement('button'); b.className = 'mins'; b.dataset.ins = idx; b.setAttribute('aria-label', 'Add files here'); b.innerHTML = '<span>+</span>'; return b; };
+  cards.forEach((c, idx) => {
+    const it = c.it, sel = merge.sel.has(c.key), n = mCount(it);
+    const d = document.createElement('div');
+    d.className = 'mcard' + (sel ? ' sel' : '') + (it.busy ? ' busy' : ''); d.dataset.key = c.key; d.tabIndex = 0;
+    d.setAttribute('aria-label', `${it.f.name}${merge.view === 'pages' ? ', page ' + (c.i + 1) : ''}`);
+    const r = ((c.rot % 360) + 360) % 360, tk = it.id + ':' + c.i;
+    const src = it.thumbs && it.thumbs[c.i] ? it.thumbs[c.i] : it.kind === 'img' ? it.url : '';
+    const meta = merge.view === 'files'
+      ? (it.busy ? 'Converting…' : it.kind === 'img' ? `Image · ${fmt(it.f.size)}` : `${n} page${n === 1 ? '' : 's'} · ${fmt(it.f.size)}`)
+      : `Page ${c.i + 1} of ${n}`;
+    d.innerHTML = `<label class="mchk" title="Select"><input type="checkbox" ${sel ? 'checked' : ''} aria-label="Select"></label>
+      <div class="mthumb${src ? '' : ' loading'}"><img alt="" draggable="false" data-tk="${tk}" ${src ? `src="${src}"` : ''} class="r${r}"><span class="mwait">${it.busy ? 'Converting…' : ''}</span></div>
+      ${merge.view === 'files' && n > 1 ? `<span class="mbadge">${n} pages</span>` : ''}${merge.view === 'pages' ? `<span class="mbadge">${idx + 1}</span>` : ''}
+      <div class="mact"><button class="ib" data-a="pv" aria-label="Preview" title="Preview">⤢</button><button class="ib" data-a="rot" aria-label="Rotate" title="Rotate">↻</button><button class="ib" data-a="rm" aria-label="Remove" title="Remove">×</button></div>
+      <div class="mname"><span class="pill" title="${esc(it.f.name)}" style="--pc:var(--pl${it.color});--pi:var(--pi${it.color})"><b>${KIND_TAG(it)}</b>${esc(it.f.name)}</span><span class="mmeta">${meta}${it.sample ? ' · sample' : ''}</span></div>`;
+    board.append(d);
+    if (merge.layout === 'grid' && merge.view === 'files') board.append(ins(idx + 1));
   });
+  const add = document.createElement('button'); add.className = 'madd'; add.dataset.ins = 'end';
+  add.innerHTML = '<span>+</span><b>Add files</b><small>PDF, Word, Excel, PowerPoint, images</small>'; board.append(add);
+
+  // toolbar state
+  const selN = merge.sel.size, total = merge.view === 'pages' ? merge.pages.length : merge.items.reduce((s, x) => s + mCount(x), 0);
+  $('#m-selall').checked = selN > 0 && selN === cards.length; $('#m-selall').indeterminate = selN > 0 && selN < cards.length;
+  $('#m-selinfo').textContent = selN ? `${selN} selected` : `${merge.items.length} file${merge.items.length === 1 ? '' : 's'} · ${total} page${total === 1 ? '' : 's'}`;
+  $('#m-del').disabled = !selN;
+  $('#m-hint').textContent = merge.view === 'pages' ? (matchMedia('(hover:none)').matches ? 'Press and hold a page to drag it · tap to select' : 'Drag pages to reorder across files · click to select, then rotate or delete') : (matchMedia('(hover:none)').matches ? 'Press and hold a file to drag it · tap to select' : 'Drag thumbnails to reorder · ＋ inserts files at that spot');
+  $('#merge-go').innerHTML = `Finish${total ? ` · ${total} page${total === 1 ? '' : 's'}` : ''} <span aria-hidden="true">→</span>`;
   const hasImg = merge.items.some(x => x.kind === 'img'), hasPdf = merge.items.some(x => x.kind === 'pdf' || x.kind === 'office');
   $('#merge-imgopts').hidden = !hasImg;
   const sel = $('#merge-imgsize'), matchOpt = sel.querySelector('option[value="match"]');
   matchOpt.disabled = !hasPdf; if (!hasPdf && sel.value === 'match') sel.value = 'a4';
   $('#merge-imgm').disabled = sel.value === 'image';
-  const total = merge.items.reduce((s, x) => s + (+x.pages || 0), 0);
-  $('#merge-go').textContent = merge.items.length > 1 ? `Merge ${merge.items.length} files · ${total} pages` : 'Merge';
+  mFillThumbs();
 }
 $('#merge-imgsize').onchange = () => { $('#merge-imgm').disabled = $('#merge-imgsize').value === 'image'; };
-async function addImagePage(out, img, mode, margin, refSize) {
-  const it = { img, rot: 0 }, [rw, rh] = rotDims(it);
+
+/* toolbar */
+function mSetView(v) {
+  if (v === 'pages' && merge.items.some(x => x.busy)) return status('merge-st', 'Wait until all files have finished converting', 1);
+  merge.view = v; merge.sel.clear(); renderMerge();
+}
+$('#m-vfiles').onclick = () => mSetView('files');
+$('#m-vpages').onclick = () => mSetView('pages');
+$('#m-lgrid').onclick = () => { merge.layout = 'grid'; renderMerge(); };
+$('#m-llist').onclick = () => { merge.layout = 'list'; renderMerge(); };
+$('#m-add').onclick = () => { merge.insertAt = null; $('#m-addfile').click(); };
+$('#m-addfile').onchange = () => { const fs = [...$('#m-addfile').files]; $('#m-addfile').value = ''; if (fs.length) handlers.merge(fs, false); else merge.insertAt = null; };
+function mTargets() { const keys = merge.sel.size ? [...merge.sel] : mCards().map(c => c.key); return keys; }
+function mRotate(keys, deg) {
+  for (const k of keys) {
+    if (merge.view === 'files') { const it = mById(k); if (it) it.rot = (it.rot + deg + 360) % 360; }
+    else { const p = merge.pages.find(x => x.key === k); if (p) p.rot = (p.rot + deg + 360) % 360; }
+  }
+  if (merge.view === 'files') merge.pages = null;
+  renderMerge();
+}
+$('#m-rotl').onclick = () => mRotate(mTargets(), -90);
+$('#m-rotr').onclick = () => mRotate(mTargets(), 90);
+function mRemove(keys) {
+  if (merge.view === 'files') {
+    merge.items = merge.items.filter(it => { const gone = keys.includes(it.id); if (gone && it.url) URL.revokeObjectURL(it.url); return !gone; });
+    merge.pages = null;
+  } else {
+    merge.pages = merge.pages.filter(p => !keys.includes(p.key));
+    const used = new Set(merge.pages.map(p => p.id));
+    merge.items = merge.items.filter(it => used.has(it.id));
+    if (!merge.pages.length) { merge.pages = null; merge.view = 'files'; }
+  }
+  keys.forEach(k => merge.sel.delete(k)); renderMerge();
+}
+$('#m-del').onclick = () => { if (merge.sel.size) mRemove([...merge.sel]); };
+$('#m-sort').onclick = () => {
+  const coll = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+  merge.items.sort((a, b) => merge.sortDir * coll.compare(a.f.name, b.f.name));
+  merge.sortDir *= -1; $('#m-sortl').textContent = merge.sortDir === 1 ? 'A–Z' : 'Z–A';
+  merge.pages = null; renderMerge();
+};
+$('#m-selall').onchange = () => { if ($('#m-selall').checked) mCards().forEach(c => merge.sel.add(c.key)); else merge.sel.clear(); renderMerge(); };
+
+/* clicks on the board */
+$('#m-board').addEventListener('click', async e => {
+  if (merge.justDragged) return;
+  const insb = e.target.closest('[data-ins]');
+  if (insb) { merge.insertAt = insb.dataset.ins === 'end' ? null : +insb.dataset.ins; $('#m-addfile').click(); return; }
+  const card = e.target.closest('.mcard'); if (!card) return;
+  const key = card.dataset.key, c = mCards().find(x => x.key === key); if (!c) return;
+  const act = e.target.closest('[data-a]');
+  if (act) {
+    const a = act.dataset.a;
+    if (a === 'rm') mRemove([key]);
+    else if (a === 'rot') mRotate([key], 90);
+    else if (a === 'pv') {
+      const it = c.it;
+      if (it.kind === 'img') openPreview({ title: it.f.name, sub: fmt(it.f.size), data: it.f, ext: 'jpg' });
+      else if (it.bytes) merge.view === 'pages' ? openPreview({ title: `${it.f.name} · page ${c.i + 1}`, js: await mJs(it), pages: [c.i + 1] }) : openPreview({ title: it.f.name, sub: `${mCount(it)} pages`, data: it.bytes, ext: 'pdf' });
+    }
+    return;
+  }
+  if (e.target.closest('.mchk') && e.target.tagName !== 'INPUT') return; // the label forwards the click to its checkbox
+  merge.sel.has(key) ? merge.sel.delete(key) : merge.sel.add(key);
+  renderMerge();
+});
+$('#m-board').addEventListener('dblclick', e => { const card = e.target.closest('.mcard'); if (card) { const b = $('[data-a="pv"]', card); b && b.click(); } });
+$('#m-board').addEventListener('keydown', e => {
+  const card = e.target.closest('.mcard'); if (!card) return;
+  const arr = merge.view === 'files' ? merge.items : merge.pages, keyOf = x => merge.view === 'files' ? x.id : x.key;
+  const i = arr.findIndex(x => keyOf(x) === card.dataset.key);
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); card.click(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); mRemove([card.dataset.key]); }
+  else if ((e.altKey || e.ctrlKey) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    e.preventDefault(); const j = i + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1);
+    if (j < 0 || j >= arr.length) return;
+    [arr[i], arr[j]] = [arr[j], arr[i]]; if (merge.view === 'files') merge.pages = null;
+    const k = card.dataset.key; renderMerge(); const nc = $(`.mcard[data-key="${CSS.escape(k)}"]`); nc && nc.focus();
+  }
+});
+$('#m-board').addEventListener('contextmenu', e => { if (e.target.closest('.mcard')) e.preventDefault(); });
+
+/* drag to reorder: mouse drags straight away, touch after a short press */
+let MD = null;
+function mDragStart(card, x, y) {
+  const r = card.getBoundingClientRect(), ghost = card.cloneNode(true);
+  ghost.classList.add('mghost'); ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
+  document.body.append(ghost); card.classList.add('dragging');
+  MD = { key: card.dataset.key, ghost, ox: x - r.left, oy: y - r.top, target: null, after: false };
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
+  mDragMove(x, y);
+}
+function mDragMove(x, y) {
+  MD.ghost.style.transform = `translate(${x - MD.ox}px, ${y - MD.oy}px) rotate(2deg)`;
+  $$('#m-board .drop-before, #m-board .drop-after').forEach(el => el.classList.remove('drop-before', 'drop-after'));
+  const el = document.elementFromPoint(x, y), card = el && el.closest('#m-board .mcard');
+  if (card && card.dataset.key !== MD.key) {
+    const r = card.getBoundingClientRect(), after = merge.layout === 'list' ? y > r.top + r.height / 2 : x > r.left + r.width / 2;
+    card.classList.add(after ? 'drop-after' : 'drop-before'); MD.target = card.dataset.key; MD.after = after;
+  } else if (el && el.closest('#m-board .madd')) { MD.target = '__end'; }
+  MD.lx = x; MD.ly = y;
+  if (!MD.raf) { const loop = () => { if (!MD) return; const v = MD.ly < 80 ? -(80 - MD.ly) / 4 : MD.ly > innerHeight - 80 ? (MD.ly - innerHeight + 80) / 4 : 0; if (v) { scrollBy(0, v); mDragMove(MD.lx, MD.ly); } MD.raf = requestAnimationFrame(loop); }; MD.raf = requestAnimationFrame(loop); }
+}
+function mDragEnd(commit) {
+  const d = MD; MD = null; if (!d) return;
+  if (d.raf) cancelAnimationFrame(d.raf);
+  d.ghost.remove();
+  if (commit && d.target) {
+    const arr = merge.view === 'files' ? merge.items : merge.pages, keyOf = x => merge.view === 'files' ? x.id : x.key;
+    const from = arr.findIndex(x => keyOf(x) === d.key);
+    if (from >= 0) {
+      const [moved] = arr.splice(from, 1);
+      let to = d.target === '__end' ? arr.length : arr.findIndex(x => keyOf(x) === d.target) + (d.after ? 1 : 0);
+      if (to < 0) to = arr.length;
+      arr.splice(to, 0, moved);
+      if (merge.view === 'files') merge.pages = null;
+    }
+  }
+  merge.justDragged = true; setTimeout(() => merge.justDragged = false, 60);
+  renderMerge();
+}
+const mBoard = $('#m-board');
+mBoard.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch' || e.button !== 0) return;
+  const card = e.target.closest('.mcard'); if (!card || e.target.closest('button, input, label')) return;
+  const sx = e.clientX, sy = e.clientY;
+  const mv = ev => { if (!MD && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) mDragStart(card, ev.clientX, ev.clientY); else if (MD) mDragMove(ev.clientX, ev.clientY); };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (MD) mDragEnd(true); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
+});
+let mTouch = null;
+mBoard.addEventListener('touchstart', e => {
+  const card = e.target.closest('.mcard'); if (!card || e.target.closest('button, input, label') || e.touches.length > 1) return;
+  const t = e.touches[0];
+  mTouch = { card, sx: t.clientX, sy: t.clientY, x: t.clientX, y: t.clientY, timer: setTimeout(() => { if (mTouch) mDragStart(card, mTouch.x, mTouch.y); }, 320) };
+}, { passive: true });
+mBoard.addEventListener('touchmove', e => {
+  if (!mTouch) return; const t = e.touches[0]; mTouch.x = t.clientX; mTouch.y = t.clientY;
+  if (MD) { e.preventDefault(); mDragMove(t.clientX, t.clientY); }
+  else if (Math.hypot(t.clientX - mTouch.sx, t.clientY - mTouch.sy) > 10) { clearTimeout(mTouch.timer); mTouch = null; }
+}, { passive: false });
+const mTouchEnd = e => { if (!mTouch) return; clearTimeout(mTouch.timer); mTouch = null; if (MD) { e.preventDefault(); mDragEnd(e.type === 'touchend'); } };
+mBoard.addEventListener('touchend', mTouchEnd); mBoard.addEventListener('touchcancel', mTouchEnd);
+// drop files from the computer straight onto the board
+const mSec = $('.tool[data-tool="merge"]');
+mSec.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); mBoard.classList.add('over'); } });
+mSec.addEventListener('dragleave', e => { if (!mSec.contains(e.relatedTarget)) mBoard.classList.remove('over'); });
+mSec.addEventListener('drop', e => { if (!e.dataTransfer || !e.dataTransfer.files.length || e.target.closest('label.drop')) return; e.preventDefault(); mBoard.classList.remove('over'); handlers.merge([...e.dataTransfer.files], false); });
+
+async function addImagePage(out, img, mode, margin, refSize, rot = 0) {
+  const it = { img, rot }, [rw, rh] = rotDims(it);
   let pw, ph, L;
   if (mode === 'image') { [pw, ph] = ipPage(rw, rh, { layout: 'image' }); L = ipPlace(rw, rh, pw, ph, { layout: 'image' }); }
   else {
@@ -1097,7 +1432,7 @@ async function addImagePage(out, img, mode, margin, refSize) {
     else { [pw, ph] = PSZ[mode === 'letter' ? 'letter' : 'a4']; if (rw > rh) [pw, ph] = [ph, pw]; }
     L = ipPlace(rw, rh, pw, ph, { layout: 'fit', m: margin });
   }
-  const rc = rotCanvas(img, 0, 4000), k = Math.min(1, (L.dw / 72 * 220) / rc.width);
+  const rc = rotCanvas(img, rot, 4000), k = Math.min(1, (L.dw / 72 * 220) / rc.width);
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(rc.width * k)); c.height = Math.max(1, Math.round(rc.height * k));
   const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(rc, 0, 0, c.width, c.height);
   const emb = await out.embedJpg(await (await new Promise(r => c.toBlob(r, 'image/jpeg', .9))).arrayBuffer());
@@ -1105,25 +1440,32 @@ async function addImagePage(out, img, mode, margin, refSize) {
   rc.width = rc.height = c.width = c.height = 0;
 }
 $('#merge-go').onclick = e => busy(e.target, async () => {
-  if (merge.items.length < 2) return status('merge-st', 'Add at least two files', 1);
+  if (!merge.items.length) return status('merge-st', 'Add files first', 1);
   if (merge.items.some(x => x.busy)) return status('merge-st', 'Wait until all files have finished converting', 1);
+  const seq = merge.view === 'pages' && merge.pages
+    ? merge.pages.map(p => ({ it: mById(p.id), i: p.i, rot: p.rot })).filter(s => s.it)
+    : merge.items.flatMap(it => Array.from({ length: mCount(it) }, (_, i) => ({ it, i, rot: it.rot })));
+  if (merge.items.length < 2 && merge.view === 'files' && !merge.items.some(x => x.rot)) return status('merge-st', 'Add at least two files, or switch to Pages to rearrange this one', 1);
   try {
-    const out = await PDFDocument.create();
+    const out = await PDFDocument.create(), docs = new Map();
     const mode = $('#merge-imgsize').value, margin = +$('#merge-imgm').value;
     const ref = (merge.items.find(x => (x.kind === 'pdf' || x.kind === 'office') && x.size) || {}).size;
-    for (let i = 0; i < merge.items.length; i++) {
-      const it = merge.items[i];
-      status('merge-st', `Adding ${i + 1} of ${merge.items.length}…`);
-      if (it.kind === 'img') await addImagePage(out, it.img, mode, margin, ref);
-      else { const src = await loadLib(it.kind === 'office' ? it.pdf : await readBuf(it.f)); (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p)); }
-      await tick();
+    for (let k = 0; k < seq.length; k++) {
+      const s = seq[k];
+      if (k % 5 === 0) status('merge-st', `Building page ${k + 1} of ${seq.length}…`);
+      if (s.it.kind === 'img') { await addImagePage(out, s.it.img, mode, margin, ref, s.rot); continue; }
+      if (!docs.has(s.it.id)) docs.set(s.it.id, await loadLib(s.it.bytes));
+      const [pg] = await out.copyPages(docs.get(s.it.id), [s.i]);
+      if (s.rot) pg.setRotation(degrees((pg.getRotation().angle + s.rot + 360) % 360));
+      out.addPage(pg);
+      if (k % 20 === 19) await tick();
     }
     const bytes = await out.save();
     status('merge-st', '');
-    const cnt = k => merge.items.filter(x => k(x)).length;
+    const cnt = f => merge.items.filter(f).length;
     const parts = [[cnt(x => x.kind === 'pdf'), 'PDF'], [cnt(x => x.okind === 'word'), 'Word'], [cnt(x => x.okind === 'sheet'), 'Excel'], [cnt(x => x.okind === 'slides'), 'PowerPoint'], [cnt(x => x.kind === 'img'), 'image']];
-    const what = parts.filter(([n]) => n).map(([n, l]) => `${n} ${l}${n > 1 && l !== 'Word' && l !== 'Excel' && l !== 'PowerPoint' ? 's' : ''}`).join(' + ');
-    review('merge-out', [{ name: 'merged', ext: 'pdf', data: bytes, note: `${what} combined · ${out.getPageCount()} pages` }]);
+    const what = parts.filter(([n]) => n).map(([n, l]) => `${n} ${l}${n > 1 && (l === 'PDF' || l === 'image') ? 's' : ''}`).join(' + ');
+    review('merge-out', [{ name: 'merged', ext: 'pdf', data: bytes, note: `${what} · ${out.getPageCount()} pages` }]);
   } catch (err) { status('merge-st', 'Could not merge: ' + (err.message || err), 1); }
 });
 
@@ -2755,8 +3097,7 @@ if (!NATIVE && !window.claude) {
   });
 }
 
-/* the Merge tool opens with sample files so it shows what it does */
-getSamples().then(s => handlers.merge(s, true)).catch(() => {});
+getSamples().catch(() => {});
 })();
 </script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script></body></html>
