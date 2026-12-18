@@ -68,7 +68,8 @@ nav{display:flex;flex-wrap:wrap;gap:6px}
 .rd-top{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--sheet);border-bottom:1px solid var(--line)}
 .rd-top .meta{flex:1;min-width:0}
 .rd-top .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rd-body{flex:1;overflow:auto;padding:14px 8px;display:grid;gap:14px;justify-items:center;align-content:start;-webkit-overflow-scrolling:touch}
+.rd-body{flex:1;overflow:auto;padding:14px 8px;position:relative;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.rd-pages{display:grid;gap:14px;justify-items:center;align-content:start;width:max-content;min-width:100%}
 .rd-page{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);position:relative;max-width:none}
 .rd-page canvas{display:block;width:100%;height:100%}
 .rd-links{position:absolute;inset:0;z-index:2}
@@ -187,7 +188,13 @@ dialog.pv::backdrop{background:var(--scrim)}
 .pv-head .name{font-weight:600}
 .pv-body{overflow:auto;padding:18px;background:var(--soft);display:grid;gap:18px;justify-items:center}
 .pv-body figure{margin:0;display:grid;gap:6px;justify-items:center;max-width:100%}
+.pv-body{position:relative;touch-action:pan-x pan-y}
+.pv-pages{display:grid;gap:18px;justify-items:center;width:max-content;min-width:100%;transform-origin:0 0}
 .pv-body canvas,.pv-body img{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.pv-pages .pv-z{width:calc(var(--pvw, 700px) * var(--pz, 1));max-width:none}
+.pv-pages img.pv-z{width:min(calc(var(--pvw, 700px) * var(--pz, 1)), calc(100vw * var(--pz, 1)))}
+dialog.pv{position:relative}
+.zoomtip{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;background:rgba(17,24,39,.78);color:#fff;font:600 15px var(--f-mono);padding:6px 12px;border-radius:999px;pointer-events:none}
 .pv-body figcaption{font:12px var(--f-mono);color:var(--muted)}
 
 /* ---- page thumbnails (organize) ---- */
@@ -820,6 +827,7 @@ path.sel{filter:drop-shadow(0 0 2px #1d4ed8)}
     <button class="btn ghost sm" id="rd-share">Share</button>
   </div>
   <div class="rd-body" id="rd-body"></div>
+  <div class="zoomtip" id="rd-zoomtip" hidden></div>
   <div class="rd-actions" id="rd-actions"></div>
   <div class="link-sheet" id="link-sheet" hidden role="dialog" aria-labelledby="ls-host">
     <div class="ls-meta"><div class="ls-label">Open this link?</div><div class="ls-host" id="ls-host"></div><div class="ls-url" id="ls-url"></div></div>
@@ -831,6 +839,7 @@ path.sel{filter:drop-shadow(0 0 2px #1d4ed8)}
 <dialog class="pv" id="pv" aria-labelledby="pv-name">
   <div class="pv-head"><div class="meta"><div class="name" id="pv-name"></div><div class="sub" id="pv-sub"></div></div><button class="ib" id="pv-x" aria-label="Close preview">×</button></div>
   <div class="pv-body" id="pv-body"></div>
+  <div class="zoomtip" id="pv-zoomtip" hidden></div>
 </dialog>
 
 <script src="lib/capacitor.js"></script>
@@ -955,12 +964,83 @@ const dlg = $('#pv'); let pvToken = 0;
 $('#pv-x').onclick = () => dlg.close();
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 dlg.addEventListener('close', () => { pvToken++; $('#pv-body').innerHTML = ''; });
+/* ---------- zoom with gestures: pinch, double-tap, Ctrl+wheel / trackpad pinch, Ctrl +/-/0 ---------- */
+function makeZoomer({ scroller, content, get, set, min = .5, max = 5, onCommit }) {
+  const contentEl = () => typeof content === 'function' ? content() : content;
+  function zoomTo(z, fx, fy, panX = 0, panY = 0) {
+    const old = get(), c = contentEl(); z = clamp(z, min, max);
+    if (!c || (Math.abs(z - old) < .001 && !panX && !panY)) return;
+    const sr = scroller.getBoundingClientRect();
+    if (fx == null) { fx = sr.left + sr.width / 2; fy = sr.top + sr.height / 2; }
+    const cx = fx - sr.left, cy = fy - sr.top, ratio = z / old;
+    const relX = scroller.scrollLeft + cx - c.offsetLeft, relY = scroller.scrollTop + cy - c.offsetTop;
+    set(z);
+    scroller.scrollLeft = relX * ratio + c.offsetLeft - cx - panX;
+    scroller.scrollTop = relY * ratio + c.offsetTop - cy - panY;
+    onCommit && onCommit(z);
+  }
+  // two-finger pinch: smooth live preview with a CSS transform, real re-layout when the fingers lift
+  let P = null, lastTap = null;
+  const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  const mid = (a, b) => ({ x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 });
+  scroller.addEventListener('touchstart', e => {
+    if (e.touches.length !== 2) return;
+    const c = contentEl(); if (!c) return;
+    const [a, b] = e.touches, m = mid(a, b), cr = c.getBoundingClientRect();
+    P = { d0: dist(a, b) || 1, z0: get(), m0: m, m, k: 1, c };
+    c.style.transformOrigin = `${m.x - cr.left}px ${m.y - cr.top}px`; c.style.willChange = 'transform';
+    lastTap = null;
+  }, { passive: true });
+  scroller.addEventListener('touchmove', e => {
+    if (!P || e.touches.length !== 2) return;
+    e.preventDefault();
+    const [a, b] = e.touches; P.m = mid(a, b);
+    P.k = clamp(P.z0 * dist(a, b) / P.d0, min, max) / P.z0;
+    P.c.style.transform = `translate(${P.m.x - P.m0.x}px, ${P.m.y - P.m0.y}px) scale(${P.k})`;
+  }, { passive: false });
+  const endPinch = () => {
+    if (!P) return; const p = P; P = null;
+    p.c.style.transform = ''; p.c.style.willChange = '';
+    zoomTo(p.z0 * p.k, p.m0.x, p.m0.y, p.m.x - p.m0.x, p.m.y - p.m0.y);
+  };
+  scroller.addEventListener('touchend', e => {
+    if (P) { if (e.touches.length < 2) endPinch(); return; }
+    // double-tap: zoom in where you tap, or back to fit
+    if (e.touches.length || e.changedTouches.length !== 1) return;
+    const t = e.changedTouches[0], now = Date.now();
+    if (lastTap && now - lastTap.t < 320 && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 30) {
+      if (e.target.closest('a, button')) { lastTap = null; return; }
+      e.preventDefault(); lastTap = null;
+      zoomTo(get() < 1.6 ? 2.5 : 1, t.clientX, t.clientY);
+    } else lastTap = { t: now, x: t.clientX, y: t.clientY };
+  });
+  scroller.addEventListener('touchcancel', endPinch);
+  // laptop: Ctrl + scroll wheel, and trackpad pinch (which the browser reports as Ctrl + wheel)
+  scroller.addEventListener('wheel', e => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    zoomTo(get() * Math.exp(-e.deltaY * (e.deltaMode === 1 ? .05 : .0025)), e.clientX, e.clientY);
+  }, { passive: false });
+  scroller.addEventListener('dblclick', e => {
+    if (e.target.closest('a, button')) return;
+    zoomTo(get() < 1.6 ? 2.5 : 1, e.clientX, e.clientY);
+  });
+  return { zoomTo };
+}
+let zoomTipT;
+function zoomTip(el, z) {
+  el.textContent = Math.round(z * 100) + '%'; el.hidden = false;
+  clearTimeout(zoomTipT); zoomTipT = setTimeout(() => el.hidden = true, 900);
+}
+
 async function openPreview({ title, sub, data, ext, js, pages }) {
-  const tok = ++pvToken, body = $('#pv-body');
+  const tok = ++pvToken, outer = $('#pv-body');
   $('#pv-name').textContent = title; $('#pv-sub').textContent = sub || '';
-  body.innerHTML = '';
+  outer.innerHTML = '';
   if (!dlg.open) dlg.showModal();
-  const w = Math.min(820, (body.clientWidth || 700) - 36);
+  const w = Math.min(820, (outer.clientWidth || 700) - 36);
+  const body = document.createElement('div'); body.className = 'pv-pages'; outer.append(body);
+  PV.zoom = 1; body.style.setProperty('--pvw', w + 'px'); body.style.setProperty('--pz', 1);
   if (ext === 'docx') {
     const box = document.createElement('div'); box.className = 'pv-docx'; body.append(box);
     try { await docx.renderAsync(data instanceof Blob ? await data.arrayBuffer() : data, box, box, { ...DOCX_OPTS, inWrapper: false }); docxDefaults(box); }
@@ -969,7 +1049,7 @@ async function openPreview({ title, sub, data, ext, js, pages }) {
   }
   if (ext && ext !== 'pdf') {
     const img = document.createElement('img'); img.src = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); img.alt = title;
-    body.append(img); return;
+    img.className = 'pv-z'; body.append(img); return;
   }
   try {
     js = js || await loadJs(data);
@@ -977,13 +1057,22 @@ async function openPreview({ title, sub, data, ext, js, pages }) {
     for (let k = 0; k < list.length; k++) {
       if (tok !== pvToken) return;
       const fig = document.createElement('figure');
-      const c = await renderPage(js, list[k], { maxW: w, maxH: 99999 });
+      const c = await renderPage(js, list[k], { maxW: Math.min(w * 2, 2048 / DPR), maxH: 99999 });
       if (tok !== pvToken) return;
+      c.style.width = ''; c.className = 'pv-z';
       const cap = document.createElement('figcaption'); cap.textContent = `Page ${k + 1} of ${list.length}`;
       fig.append(c, cap); body.append(fig);
     }
   } catch (err) { body.textContent = 'This file can’t be previewed.'; }
 }
+
+const PV = { zoom: 1 };
+makeZoomer({
+  scroller: $('#pv-body'), content: () => $('#pv-body .pv-pages'), min: .5, max: 4,
+  get: () => PV.zoom,
+  set: z => { PV.zoom = z; const c = $('#pv-body .pv-pages'); c && c.style.setProperty('--pz', z); },
+  onCommit: z => zoomTip($('#pv-zoomtip'), z)
+});
 
 /* ---------- continue with another tool ---------- */
 const NEXT = {
@@ -2906,7 +2995,7 @@ const hero = $('#hero-open');
 hero.addEventListener('dragover', e => { e.preventDefault(); hero.classList.add('over'); });
 hero.addEventListener('dragleave', () => hero.classList.remove('over'));
 hero.addEventListener('drop', e => { e.preventDefault(); hero.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) openReader(f); });
-const RD = { file: null, kind: '', js: null, zoom: 1, tok: 0, obs: null, data: null };
+const RD = { file: null, kind: '', js: null, zoom: 1, tok: 0, obs: null, data: null, base: 600, ar1: 1.414, docxBase: 1 };
 const isDocx = f => /\.docx$/i.test(f.name) || /wordprocessingml/.test(f.type);
 const RD_ACTIONS = {
   pdf: [['sign', 'Sign'], ['edit', 'Edit'], ['delpages', 'Delete pages'], ['compress', 'Compress'], ['split', 'Split'], ['pdf2word', 'To Word'], ['organize', 'Organize'], ['merge', 'Merge'], ['watermark', 'Watermark'], ['numbers', 'Page numbers'], ['pdf2img', 'To images']],
@@ -2930,16 +3019,59 @@ function closeReader() {
   RD.tok++; if (RD.obs) RD.obs.disconnect();
   $('#reader').hidden = true; document.body.classList.remove('rd-open'); $('#rd-body').innerHTML = '';
 }
+const rdW = () => Math.round(RD.base * RD.zoom);
+function rdApplyZoom() {
+  const w = rdW();
+  $$('#rd-body .rd-page').forEach(el => { el.style.width = w + 'px'; el.style.height = Math.round(w * (+el.dataset.ar || RD.ar1)) + 'px'; });
+  const box = $('#rd-body .rd-docx'); if (box) box.style.zoom = RD.docxBase * RD.zoom;
+}
+async function rdRenderPage(el) {
+  if (el.dataset.busy) { el.dataset.want = 1; return; }
+  el.dataset.busy = 1;
+  const tok = RD.tok;
+  try {
+    const pg = await RD.js.getPage(+el.dataset.p), vp1 = pg.getViewport({ scale: 1 });
+    if (tok !== RD.tok) return;
+    el.dataset.ar = vp1.height / vp1.width;
+    const cw = rdW(); el.style.height = Math.round(cw * vp1.height / vp1.width) + 'px';
+    const scale = Math.min(cw / vp1.width * DPR, 4096 / vp1.width, 4096 / vp1.height);
+    const v = pg.getViewport({ scale }), c = document.createElement('canvas'); c.width = Math.ceil(v.width); c.height = Math.ceil(v.height);
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: ctx, viewport: v }).promise;
+    if (tok !== RD.tok) return;
+    const old = $('canvas', el); el.prepend(c); if (old) { old.width = old.height = 0; old.remove(); }
+    el.dataset.rw = cw;
+    if (!el.dataset.links) { el.dataset.links = 1; addPageLinks(pg, vp1, el); }
+  } catch {} finally {
+    delete el.dataset.busy;
+    if (el.dataset.want) { delete el.dataset.want; rdRenderPage(el); }
+  }
+}
+// after zooming, redraw the pages on screen sharp at the new size
+function rdSharpen() {
+  clearTimeout(RD.st);
+  RD.st = setTimeout(() => {
+    const body = $('#rd-body'), br = body.getBoundingClientRect(), w = rdW();
+    $$('.rd-page', body).forEach(el => {
+      if (!el.dataset.done) return;
+      const r = el.getBoundingClientRect();
+      if (r.bottom < br.top - 400 || r.top > br.bottom + 400) return;
+      const rw = +el.dataset.rw || 0;
+      if (rw * 1.12 < w || rw > w * 2.5) rdRenderPage(el);
+    });
+  }, 180);
+}
 async function renderReader() {
   const tok = ++RD.tok, body = $('#rd-body'); body.innerHTML = ''; if (RD.obs) RD.obs.disconnect();
   const avail = Math.max(200, body.clientWidth - 16);
+  const wrap = document.createElement('div'); wrap.className = 'rd-pages'; body.append(wrap);
   try {
     if (RD.kind === 'docx') {
-      const box = document.createElement('div'); box.className = 'pv-docx rd-docx'; body.append(box);
+      const box = document.createElement('div'); box.className = 'pv-docx rd-docx'; wrap.append(box);
       await docx.renderAsync(await readBuf(RD.file), box, box, { ...DOCX_OPTS, inWrapper: false }); docxDefaults(box);
       if (tok !== RD.tok) return;
       const sec = $('section.docx', box), w = sec ? sec.offsetWidth : 794;
-      box.style.zoom = Math.min(1, avail / w) * RD.zoom;
+      RD.docxBase = Math.min(1, avail / w); box.style.zoom = RD.docxBase * RD.zoom;
       $('#rd-sub').textContent = `Word document · ${$$('section.docx', box).length} page${$$('section.docx', box).length > 1 ? 's' : ''} · ${fmt(RD.file.size)}`;
       return;
     }
@@ -2947,28 +3079,33 @@ async function renderReader() {
     if (tok !== RD.tok) return;
     const js = RD.js, n = js.numPages, p1 = (await js.getPage(1)).getViewport({ scale: 1 });
     $('#rd-sub').textContent = `${n} page${n > 1 ? 's' : ''} · ${fmt(RD.file.size)}`;
-    const W = Math.round(Math.min(avail, 900) * RD.zoom);
-    RD.obs = new IntersectionObserver(ents => ents.forEach(async en => {
+    RD.base = Math.min(avail, 900); RD.ar1 = p1.height / p1.width;
+    const W = rdW();
+    RD.obs = new IntersectionObserver(ents => ents.forEach(en => {
       if (!en.isIntersecting || en.target.dataset.done) return;
       en.target.dataset.done = 1; RD.obs.unobserve(en.target);
-      const i = +en.target.dataset.p;
-      try {
-        const pg = await js.getPage(i), vp = pg.getViewport({ scale: 1 }), s = W / vp.width;
-        en.target.style.height = Math.round(vp.height * s) + 'px';
-        const v = pg.getViewport({ scale: s * DPR }), c = document.createElement('canvas'); c.width = Math.ceil(v.width); c.height = Math.ceil(v.height);
-        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-        await pg.render({ canvasContext: ctx, viewport: v }).promise;
-        if (tok === RD.tok) { en.target.prepend(c); addPageLinks(pg, pg.getViewport({ scale: s }), en.target); }
-      } catch {}
-    }), { root: body, rootMargin: '900px 0px' });
+      rdRenderPage(en.target);
+    }), { root: body, rootMargin: '900px 400px' });
     for (let i = 1; i <= n; i++) {
       const d = document.createElement('div'); d.className = 'rd-page'; d.dataset.p = i;
-      d.style.width = W + 'px'; d.style.height = Math.round(W * p1.height / p1.width) + 'px';
+      d.style.width = W + 'px'; d.style.height = Math.round(W * RD.ar1) + 'px';
       d.innerHTML = `<span class="pno">${i} / ${n}</span>`;
-      body.append(d); RD.obs.observe(d);
+      wrap.append(d); RD.obs.observe(d);
     }
   } catch (err) { body.innerHTML = '<p class="rd-msg">This file can’t be displayed. It may be damaged or password-protected.</p>'; }
 }
+const rdZoomer = makeZoomer({
+  scroller: $('#rd-body'), content: () => $('#rd-body .rd-pages'), min: .5, max: 5,
+  get: () => RD.zoom,
+  set: z => { RD.zoom = z; rdApplyZoom(); },
+  onCommit: z => { zoomTip($('#rd-zoomtip'), z); if (RD.kind === 'pdf') rdSharpen(); }
+});
+document.addEventListener('keydown', e => {
+  if ($('#reader').hidden || !(e.ctrlKey || e.metaKey)) return;
+  if (e.key === '+' || e.key === '=') { e.preventDefault(); rdZoomer.zoomTo(RD.zoom * 1.25); }
+  else if (e.key === '-') { e.preventDefault(); rdZoomer.zoomTo(RD.zoom / 1.25); }
+  else if (e.key === '0') { e.preventDefault(); rdZoomer.zoomTo(1); }
+});
 /* ---------- links inside documents ---------- */
 const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"'()\[\]{}]+[^\s<>"'()\[\]{}.,;:!?]|\b[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/gi;
 const normUrl = u => /^www\./i.test(u) ? 'https://' + u : (/^[\w.+-]+@/.test(u) && !/^mailto:/i.test(u)) ? 'mailto:' + u : u;
@@ -2978,7 +3115,7 @@ async function addPageLinks(pg, vp, el) {
   const add = (x, y, w, h, data, auto) => {
     if (w < 2 || h < 2) return;
     const a = document.createElement('a'); a.className = 'rd-link' + (auto ? ' auto' : '');
-    a.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+    a.style.cssText = `left:${x / vp.width * 100}%;top:${y / vp.height * 100}%;width:${w / vp.width * 100}%;height:${h / vp.height * 100}%`;
     if (data.url) { a.href = data.url; a.dataset.url = data.url; a.setAttribute('aria-label', 'Link: ' + data.url); }
     else { a.href = '#'; a.dataset.dest = JSON.stringify(data.dest); a.setAttribute('aria-label', 'Go to a place in this document'); }
     layer.append(a); boxes.push([x, y, x + w, y + h]);
@@ -3054,8 +3191,8 @@ $('#rd-body').addEventListener('click', e => {
 $('#pv-body').addEventListener('click', e => { const a = e.target.closest('a[href]'); if (!a || (a.getAttribute('href') || '').startsWith('#')) return; e.preventDefault(); dlg.close(); toast('Open the file in the reader to follow links'); });
 
 $('#rd-x').onclick = closeReader;
-$('#rd-zi').onclick = () => { RD.zoom = Math.min(3, RD.zoom * 1.35); renderReader(); };
-$('#rd-zo').onclick = () => { RD.zoom = Math.max(.5, RD.zoom / 1.35); renderReader(); };
+$('#rd-zi').onclick = () => rdZoomer.zoomTo(RD.zoom * 1.35);
+$('#rd-zo').onclick = () => rdZoomer.zoomTo(RD.zoom / 1.35);
 $('#rd-share').onclick = async () => { try { await shareFile(RD.file.name, RD.file); } catch (e) { toast('Sharing isn’t available here'); } };
 $('#rd-actions').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; const f = RD.file; closeReader(); continueWith(b.dataset.t, [f]); };
 addEventListener('resize', () => { if (!$('#reader').hidden && RD.kind === 'pdf') { clearTimeout(RD.rt); RD.rt = setTimeout(renderReader, 250); } });
