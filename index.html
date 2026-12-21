@@ -72,8 +72,8 @@ nav{display:flex;flex-wrap:wrap;gap:6px}
 .rd-pages{display:grid;gap:14px;justify-items:center;align-content:start;width:max-content;min-width:100%}
 .rd-page{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);position:relative;max-width:none}
 .rd-page canvas{display:block;width:100%;height:100%}
-.rd-links{position:absolute;inset:0;z-index:2}
-.rd-link{position:absolute;display:block;border-radius:2px;-webkit-tap-highlight-color:transparent}
+.rd-links{position:absolute;inset:0;z-index:2;pointer-events:none}
+.rd-link{position:absolute;display:block;pointer-events:auto;border-radius:2px;-webkit-tap-highlight-color:transparent}
 .rd-link:active,.rd-link:focus-visible{background:rgba(29,78,216,.22);outline:1.5px solid rgba(29,78,216,.6)}
 .rd-link.auto{border-bottom:1.5px solid rgba(29,78,216,.45)}
 .link-sheet{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:5;background:var(--sheet);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.28);padding:14px;display:grid;gap:12px;max-width:560px;margin:0 auto}
@@ -81,7 +81,14 @@ nav{display:flex;flex-wrap:wrap;gap:6px}
 .ls-host{font:600 18px/1.3 var(--f-display);overflow-wrap:anywhere}
 .ls-url{font:12.5px/1.45 var(--f-mono);color:var(--muted);overflow-wrap:anywhere;max-height:5.8em;overflow:auto}
 .ls-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-.rd-page .pno{position:absolute;right:6px;bottom:4px;font:11px var(--f-mono);color:#6b7280;background:rgba(255,255,255,.8);padding:0 4px;border-radius:3px}
+.rd-text{position:absolute;inset:0;overflow:hidden;line-height:1;z-index:1;text-align:initial;-webkit-text-size-adjust:none;text-size-adjust:none;forced-color-adjust:none;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+.rd-text :is(span,br){color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
+.rd-text span.markedContent{top:0;height:0}
+.rd-text ::selection{background:rgba(29,78,216,.32)}
+.rd-text br::selection{background:transparent}
+.rd-text .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:-1;cursor:default;user-select:none;-webkit-user-select:none}
+.rd-text .endOfContent.active{top:0}
+.rd-page .pno{z-index:3;user-select:none;-webkit-user-select:none;position:absolute;right:6px;bottom:4px;font:11px var(--f-mono);color:#6b7280;background:rgba(255,255,255,.8);padding:0 4px;border-radius:3px}
 .rd-docx{background:var(--soft)}
 .rd-docx section.docx{margin:0 auto 14px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .rd-actions{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:var(--sheet);border-top:1px solid var(--line);scrollbar-width:none}
@@ -1023,6 +1030,7 @@ function makeZoomer({ scroller, content, get, set, min = .5, max = 5, onCommit }
   }, { passive: false });
   scroller.addEventListener('dblclick', e => {
     if (e.target.closest('a, button')) return;
+    const t = e.target.closest('.rd-text span'); if (t && t.textContent.trim()) return;
     zoomTo(get() < 1.6 ? 2.5 : 1, e.clientX, e.clientY);
   });
   return { zoomTo };
@@ -3022,8 +3030,23 @@ function closeReader() {
 const rdW = () => Math.round(RD.base * RD.zoom);
 function rdApplyZoom() {
   const w = rdW();
-  $$('#rd-body .rd-page').forEach(el => { el.style.width = w + 'px'; el.style.height = Math.round(w * (+el.dataset.ar || RD.ar1)) + 'px'; });
+  $$('#rd-body .rd-page').forEach(el => { if (el.dataset.ar) el.style.setProperty('--scale-factor', w / (+el.dataset.pw || 1)); el.style.width = w + 'px'; el.style.height = Math.round(w * (+el.dataset.ar || RD.ar1)) + 'px'; });
   const box = $('#rd-body .rd-docx'); if (box) box.style.zoom = RD.docxBase * RD.zoom;
+}
+// invisible, selectable text placed exactly over the drawn page (copy text, select with long-press or mouse)
+async function addTextLayer(pg, vp1, el) {
+  try {
+    const layer = document.createElement('div'); layer.className = 'rd-text';
+    layer.style.visibility = 'hidden'; el.append(layer);   // hidden while building: the layer follows the page's zoom by itself
+    await pdfjs.renderTextLayer({ textContentSource: pg.streamTextContent({ includeMarkedContent: true }), container: layer, viewport: vp1, textDivs: [], isOffscreenCanvasSupported: false }).promise;
+    const end = document.createElement('div'); end.className = 'endOfContent'; layer.append(end);
+    layer.style.visibility = '';
+    // smoother mouse selection between lines (same trick as Firefox's PDF viewer)
+    layer.addEventListener('mousedown', () => {
+      end.classList.add('active');
+      addEventListener('mouseup', () => end.classList.remove('active'), { once: true });
+    });
+  } catch {}
 }
 async function rdRenderPage(el) {
   if (el.dataset.busy) { el.dataset.want = 1; return; }
@@ -3032,7 +3055,7 @@ async function rdRenderPage(el) {
   try {
     const pg = await RD.js.getPage(+el.dataset.p), vp1 = pg.getViewport({ scale: 1 });
     if (tok !== RD.tok) return;
-    el.dataset.ar = vp1.height / vp1.width;
+    el.dataset.ar = vp1.height / vp1.width; el.dataset.pw = vp1.width;
     const cw = rdW(); el.style.height = Math.round(cw * vp1.height / vp1.width) + 'px';
     const scale = Math.min(cw / vp1.width * DPR, 4096 / vp1.width, 4096 / vp1.height);
     const v = pg.getViewport({ scale }), c = document.createElement('canvas'); c.width = Math.ceil(v.width); c.height = Math.ceil(v.height);
@@ -3041,7 +3064,8 @@ async function rdRenderPage(el) {
     if (tok !== RD.tok) return;
     const old = $('canvas', el); el.prepend(c); if (old) { old.width = old.height = 0; old.remove(); }
     el.dataset.rw = cw;
-    if (!el.dataset.links) { el.dataset.links = 1; addPageLinks(pg, vp1, el); }
+    el.style.setProperty('--scale-factor', cw / vp1.width);
+    if (!el.dataset.links) { el.dataset.links = 1; addTextLayer(pg, vp1, el); addPageLinks(pg, vp1, el); }
   } catch {} finally {
     delete el.dataset.busy;
     if (el.dataset.want) { delete el.dataset.want; rdRenderPage(el); }
